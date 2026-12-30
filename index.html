@@ -7,36 +7,54 @@
 <meta name="apple-mobile-web-app-title" content="MD Dashboard">
 <meta name="robots" content="noindex">
 <title>Lotus Groups &amp; Avaneetha Dashboard</title>
+<script>
+try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
 <style>
-:root { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e1e0d9; --series:#2a78d6; --bad:#d03b3b; --good:#006300; }
-@media (prefers-color-scheme: dark) {
-  :root { --page:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --line:#2c2c2a; --series:#3987e5; --bad:#e66767; --good:#0ca30c; }
-}
+:root { --page:#f3f7f6; --surface:#fff; --ink:#10302e; --ink2:#4f6664; --line:#dbe7e5; --series:#0f6e68; --bad:#b3261e; --good:#1e6b34;
+  --serif:ui-serif, "New York", Georgia, serif; color-scheme:light; }
+:root[data-company="1"] { --series:#b23c6f; }
+:root[data-theme="dark"] { --page:#0c1a19; --surface:#142624; --ink:#eef6f4; --ink2:#a9c1bd; --line:#24403c; --series:#3fa9a0; --bad:#f08a80; --good:#6fcf97; color-scheme:dark; }
+:root[data-theme="dark"][data-company="1"] { --series:#e57aa6; }
 * { box-sizing:border-box; margin:0; padding:0; }
 [hidden] { display:none !important; }
-body { font:17px/1.4 system-ui, -apple-system, sans-serif; background:var(--page); color:var(--ink);
+body { font:19px/1.45 system-ui, -apple-system, sans-serif; color:var(--ink); min-height:100vh;
+  background:linear-gradient(160deg, var(--page) 55%, color-mix(in srgb, var(--series) 14%, var(--page))) fixed var(--page);
   padding:max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); }
-button, select { font:inherit; color:inherit; min-height:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:0 16px; }
+button, select { font:inherit; color:inherit; min-height:48px; border:1px solid var(--line); border-radius:999px; background:var(--surface); padding:0 18px; }
 button { cursor:pointer; }
-button[aria-pressed="true"] { background:var(--ink); color:var(--page); border-color:var(--ink); }
+button[aria-pressed="true"] { background:var(--series); color:var(--surface); border-color:var(--series); }
 #login { max-width:420px; margin:18vh auto 0; text-align:center; display:grid; gap:16px; }
-header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; padding:8px; background:var(--surface); border-radius:999px; box-shadow:0 6px 24px rgb(16 48 46 / .08); }
+header button { border-color:transparent; }
 header .space { flex:1; }
-h1 { font-size:22px; } h2 { font-size:17px; margin-bottom:12px; }
-.note { color:var(--ink2); font-size:15px; }
+h1, h2, .value { font-family:var(--serif); }
+h1 { font-size:30px; } h2 { font-size:21px; margin-bottom:16px; }
+.note { color:var(--ink2); font-size:16px; }
 #error { color:var(--bad); margin:12px 0; white-space:pre-line; }
-.grid { display:grid; gap:12px; grid-template-columns:repeat(2, 1fr); margin-bottom:12px; }
-@media (min-width:1000px) { .grid.kpis { grid-template-columns:repeat(4, 1fr); } }
-@media (max-width:999px) { .grid:not(.kpis) { grid-template-columns:1fr; } }
-.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+.grid { display:grid; gap:16px; grid-template-columns:repeat(2, 1fr); margin-bottom:16px; }
+.grid.kpis { grid-template-columns:repeat(3, 1fr); }
+.grid.hero { grid-template-columns:2fr 1fr; }
+@media (max-width:999px) { .grid:not(.kpis) { grid-template-columns:1fr; } .hero .gauge-card { order:-1; } }
+.card { background:var(--surface); border-radius:28px; padding:22px; min-width:0; box-shadow:0 8px 30px rgb(16 48 46 / .07); }
+:root[data-theme="dark"] .card { border:1px solid var(--line); }
 .wide { grid-column:1 / -1; }
-.value { font-size:30px; font-weight:650; }
+.value { font-size:36px; font-weight:600; margin:4px 0; white-space:nowrap; }
+.chip { display:inline-block; padding:2px 12px; border-radius:999px; font-size:15px; background:color-mix(in srgb, currentColor 12%, transparent); }
+.gauge-card { display:flex; flex-direction:column; align-items:center; text-align:center; }
+.gauge { width:100%; max-width:280px; aspect-ratio:2; position:relative; overflow:hidden; margin:8px 0; }
+.gauge i { position:absolute; inset:0 0 -100%; border-radius:50%;
+  background:conic-gradient(from 270deg, var(--series) calc(var(--p) * .5%), color-mix(in srgb, var(--series) 15%, transparent) 0 50%, transparent 0);
+  -webkit-mask:radial-gradient(closest-side, transparent 71%, #000 72%); mask:radial-gradient(closest-side, transparent 71%, #000 72%); }
+.gauge b { position:absolute; left:0; right:0; bottom:0; font:600 44px/1.1 var(--serif); }
+header button, header select { font-size:17px; padding:0 13px; }
 .bad { color:var(--bad); } .good { color:var(--good); }
 .cols { display:flex; gap:8px; align-items:flex-end; }
 .col { flex:1; min-width:0; border:0; background:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:14px; }
 .col[aria-pressed="true"] { background:none; color:var(--ink); font-weight:700; }
 .plot { position:relative; width:100%; height:150px; border-bottom:1px solid var(--line); }
-.bar { position:absolute; bottom:0; left:25%; width:50%; background:var(--series); border-radius:4px 4px 0 0; }
+.bar { position:absolute; bottom:0; left:25%; width:50%; background:var(--series); border-radius:10px; opacity:.3; }
+.col[aria-pressed="true"] .bar { opacity:1; }
 .target { position:absolute; left:12%; width:76%; height:2px; background:var(--ink); }
 .rows button { display:grid; grid-template-columns:110px 1fr auto; gap:10px; align-items:center; width:100%; border:0; background:none; padding:0; text-align:left; }
 .rows button[aria-pressed="true"] { background:none; color:var(--ink); font-weight:700; }
@@ -53,6 +71,7 @@ th:first-child, td:first-child { text-align:left; }
   <p class="note">MD Dashboard</p>
   <button id="signin">Sign in with Google</button>
   <p class="note" id="loginNote"></p>
+  <button class="theme"></button>
 </div>
 
 <main id="app" hidden>
@@ -61,6 +80,7 @@ th:first-child, td:first-child { text-align:left; }
     <span class="space"></span>
     <select id="month" aria-label="Month"></select>
     <button id="refresh">Refresh</button>
+    <button class="theme"></button>
     <button id="signout">Sign out</button>
   </header>
   <p class="note" id="status"></p>
@@ -131,9 +151,18 @@ async function load() {
   }
 }
 
-function kpi(label, value, note, cls) {
+function kpi(label, value, note, cls, change) {
   return el('div', { className: 'card' }, el('p', { className: 'note' }, label),
-    el('p', { className: 'value' }, value), el('p', { className: 'note ' + (cls || '') }, note));
+    el('p', { className: 'value' }, value), change || null, el('p', { className: 'note ' + (cls || '') }, note));
+}
+// Change against the previous month that has data; upIsGood decides the colour.
+function chip(key, upIsGood) {
+  const prev = months(data.Cash).filter(m => m < month).pop();
+  const before = sum(data.Cash.filter(r => r.Month === prev), key), now = sum(data.Cash.filter(r => r.Month === month), key);
+  if (!prev || !before || !data.Cash.some(r => r.Month === month)) return null;
+  const pc = Math.round((now - before) / Math.abs(before) * 100);
+  return el('p', null, el('span', { className: 'chip ' + (pc === 0 ? '' : (pc > 0) === upIsGood ? 'good' : 'bad') },
+    (pc > 0 ? '▲ ' : pc < 0 ? '▼ ' : '') + Math.abs(pc) + '% vs ' + monthName(prev)));
 }
 function table(head, rows) {
   return el('div', { className: 'scroll' }, el('table', null,
@@ -171,14 +200,17 @@ function render() {
 
   $('board').replaceChildren(
     el('div', { className: 'grid kpis' },
-      kpi('Sales vs target' + (segment ? ' · ' + segment : ''), nowSales.length ? actual + ' / ' + target : 'No data',
-        pct === null ? '' : (pct >= 100 ? '▲ ' : '▼ ') + pct + '% of target', pct >= 100 ? 'good' : 'bad'),
-      kpi('Cash in bank', cash.length ? money(sum(cash, 'Cash')) : 'No data', cash.length ? 'Collected ' + money(sum(cash, 'Collections')) : ''),
-      kpi('Receivables', cash.length ? money(sum(cash, 'Receivables')) : 'No data', cash.length ? money(overdue) + ' overdue' : '', overdue > 0 ? 'bad' : ''),
+      kpi('Cash in bank', cash.length ? money(sum(cash, 'Cash')) : 'No data', cash.length ? 'Collected ' + money(sum(cash, 'Collections')) : '', '', chip('Cash', true)),
+      kpi('Receivables', cash.length ? money(sum(cash, 'Receivables')) : 'No data', cash.length ? money(overdue) + ' overdue' : '', overdue > 0 ? 'bad' : '', chip('Receivables', false)),
       kpi('Stock value (latest)', money(stockValue), money(old.value) + ' over 90 days', old.value > 0 ? 'bad' : '')),
-    el('div', { className: 'grid' },
-      el('section', { className: 'card wide' }, el('h2', null, 'Units sold by month (line = target)'),
+    el('div', { className: 'grid hero' },
+      el('section', { className: 'card' }, el('h2', null, 'Units sold by month (line = target)'),
         columns(last6.map(m => { const r = sales.filter(x => x.Month === m); return { m, v: sum(r, 'Actual'), target: sum(r, 'Target'), text: String(sum(r, 'Actual')) }; }))),
+      el('section', { className: 'card gauge-card' }, el('h2', null, 'Sales vs target' + (segment ? ' · ' + segment : '')),
+        el('div', { className: 'gauge' }, el('i', { style: '--p:' + Math.min(100, pct || 0) }), el('b', null, pct === null ? '–' : pct + '%')),
+        el('p', { className: 'value' }, nowSales.length ? actual + ' / ' + target : 'No data'),
+        pct === null ? null : el('span', { className: 'chip ' + (pct >= 100 ? 'good' : 'bad') }, pct >= 100 ? '▲ Target met' : '▼ ' + (target - actual) + ' units short'))),
+    el('div', { className: 'grid' },
       el('section', { className: 'card' }, el('h2', null, 'By segment · tap to filter'),
         barRows(segments.map(s => { const v = sum(data.Sales.filter(r => r.Month === month && r.Segment === s), 'Actual');
           return { label: s, v, text: String(v), on: s === segment, pick: () => { segment = segment === s ? '' : s; render(); } }; }))),
@@ -189,10 +221,22 @@ function render() {
         table(['Item', 'Units', 'Value', 'Days'], [...shown].sort((a, b) => b.Days - a.Days).map(r => [r.Item, r.Units, money(r.Value), r.Days])))));
 }
 
+function paintTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.querySelectorAll('.theme').forEach(b => b.textContent = dark ? 'Light mode' : 'Dark mode');
+}
+document.querySelectorAll('.theme').forEach(b => b.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  paintTheme();
+});
+paintTheme();
+
 function open_() { $('login').hidden = true; $('app').hidden = false; load(); }
 
 $('companies').append(...CONFIG.COMPANIES.map((c, i) => el('button', { 'aria-pressed': String(i === 0), onclick: () => {
-  company = i; [...$('companies').children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))); load();
+  company = i; document.documentElement.dataset.company = i; [...$('companies').children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))); load();
 } }, c.name)));
 $('month').onchange = e => { month = e.target.value; if (data) render(); };
 $('refresh').onclick = load;
