@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MD Dashboard">
+<meta name="robots" content="noindex">
+<title>Lotus Groups &amp; Avaneetha Dashboard</title>
+<style>
+:root { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --line:#e1e0d9; --series:#2a78d6; --bad:#d03b3b; --good:#006300; }
+@media (prefers-color-scheme: dark) {
+  :root { --page:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --line:#2c2c2a; --series:#3987e5; --bad:#e66767; --good:#0ca30c; }
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+[hidden] { display:none !important; }
+body { font:17px/1.4 system-ui, -apple-system, sans-serif; background:var(--page); color:var(--ink);
+  padding:max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); }
+button, select { font:inherit; color:inherit; min-height:44px; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:0 16px; }
+button { cursor:pointer; }
+button[aria-pressed="true"] { background:var(--ink); color:var(--page); border-color:var(--ink); }
+#login { max-width:420px; margin:18vh auto 0; text-align:center; display:grid; gap:16px; }
+header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+header .space { flex:1; }
+h1 { font-size:22px; } h2 { font-size:17px; margin-bottom:12px; }
+.note { color:var(--ink2); font-size:15px; }
+#error { color:var(--bad); margin:12px 0; white-space:pre-line; }
+.grid { display:grid; gap:12px; grid-template-columns:repeat(2, 1fr); margin-bottom:12px; }
+@media (min-width:1000px) { .grid.kpis { grid-template-columns:repeat(4, 1fr); } }
+@media (max-width:999px) { .grid:not(.kpis) { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+.wide { grid-column:1 / -1; }
+.value { font-size:30px; font-weight:650; }
+.bad { color:var(--bad); } .good { color:var(--good); }
+.cols { display:flex; gap:8px; align-items:flex-end; }
+.col { flex:1; min-width:0; border:0; background:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:14px; }
+.col[aria-pressed="true"] { background:none; color:var(--ink); font-weight:700; }
+.plot { position:relative; width:100%; height:150px; border-bottom:1px solid var(--line); }
+.bar { position:absolute; bottom:0; left:25%; width:50%; background:var(--series); border-radius:4px 4px 0 0; }
+.target { position:absolute; left:12%; width:76%; height:2px; background:var(--ink); }
+.rows button { display:grid; grid-template-columns:110px 1fr auto; gap:10px; align-items:center; width:100%; border:0; background:none; padding:0; text-align:left; }
+.rows button[aria-pressed="true"] { background:none; color:var(--ink); font-weight:700; }
+.track { height:14px; position:relative; } .track i { position:absolute; inset:0 auto 0 0; background:var(--series); border-radius:0 4px 4px 0; }
+.scroll { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:15px; margin-top:8px; font-variant-numeric:tabular-nums; }
+th, td { text-align:right; padding:8px; border-bottom:1px solid var(--line); }
+th:first-child, td:first-child { text-align:left; }
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>Lotus Groups &amp; Avaneetha</h1>
+  <p class="note">MD Dashboard</p>
+  <button id="signin">Sign in with Google</button>
+  <p class="note" id="loginNote"></p>
+</div>
+
+<main id="app" hidden>
+  <header>
+    <span id="companies"></span>
+    <span class="space"></span>
+    <select id="month" aria-label="Month"></select>
+    <button id="refresh">Refresh</button>
+    <button id="signout">Sign out</button>
+  </header>
+  <p class="note" id="status"></p>
+  <p id="error" role="alert"></p>
+  <div id="board"></div>
+</main>
+
+<script src="config.js"></script>
+<script src="logic.js"></script>
+<script>
+const demo = !CONFIG.CLIENT_ID;
+const $ = id => document.getElementById(id);
+let token = null, tokenClient = null, company = 0, month = '', segment = '', bucket = -1, data = null, request = 0;
+
+// Sheet text only ever reaches the page as text nodes, never as HTML.
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in node ? node[k] = v : node.setAttribute(k, v);
+  node.append(...kids.filter(k => k !== null));
+  return node;
+}
+const monthName = m => new Date(m + '-01T00:00:00').toLocaleString('en-IN', { month: 'short', year: '2-digit' });
+
+function sample(i) {
+  const k = i ? 0.6 : 1, m = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  const sales = [TABS.Sales], cash = [TABS.Cash];
+  m.forEach((mm, n) => {
+    ['Segment A', 'Segment B', 'Segment C'].forEach((s, j) =>
+      sales.push([mm, s, Math.round((120 - j * 30) * k), Math.round((95 - j * 25 + n * 5) * k)]));
+    cash.push([mm, (21 + n) * 1e6 * k, (44 + n * 3) * 1e6 * k, (30 - n) * 1e6 * k, (6 + (n % 3)) * 1e6 * k]);
+  });
+  const stock = [TABS.Stock, ...[['Item 1', 18, 14], ['Item 2', 11, 42], ['Item 3', 7, 75], ['Item 4', 4, 128], ['Item 5', 22, 9]]
+    .map(([n, u, d]) => [n, Math.round(u * k), Math.round(u * k) * 850000, d])];
+  return { Sales: sales, Cash: cash, Stock: stock };
+}
+
+async function fetchSheet(c) {
+  if (demo) return sample(company);
+  if (!c.sheetId) throw new Error('No sheet ID set for ' + c.name + ' in config.js.');
+  const tabs = Object.keys(TABS);
+  const url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(c.sheetId) +
+    '/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING&' +
+    tabs.map(t => 'ranges=' + t).join('&');
+  const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+  if (res.status === 401) throw new Error('Your sign-in expired. Tap Sign out, then sign in again.');
+  if (res.status === 403) throw new Error('This Google account does not have access to the ' + c.name + ' sheet.');
+  if (!res.ok) throw new Error('Could not read the ' + c.name + ' sheet (error ' + res.status + '). Check the sheet ID and that it has tabs named ' + tabs.join(', ') + '.');
+  const json = await res.json();
+  return Object.fromEntries(tabs.map((t, i) => [t, json.valueRanges[i].values || []]));
+}
+
+async function load() {
+  const mine = ++request;
+  data = null; segment = ''; bucket = -1;
+  $('board').replaceChildren(); $('error').textContent = ''; $('status').textContent = 'Loading…';
+  try {
+    const raw = await fetchSheet(CONFIG.COMPANIES[company]);
+    if (mine !== request) return; // the company was switched while loading
+    data = Object.fromEntries(Object.keys(TABS).map(t => [t, parseTab(t, raw[t])]));
+    const all = months(data.Sales.concat(data.Cash));
+    if (!all.includes(month)) month = all[all.length - 1] || '';
+    $('month').replaceChildren(...all.map(m => el('option', { value: m, textContent: monthName(m), selected: m === month })));
+    $('status').textContent = (demo ? 'SAMPLE DATA, not real figures. ' : '') + 'Loaded ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + '.';
+    render();
+  } catch (e) {
+    if (mine !== request) return;
+    $('status').textContent = ''; $('error').textContent = e.message;
+  }
+}
+
+function kpi(label, value, note, cls) {
+  return el('div', { className: 'card' }, el('p', { className: 'note' }, label),
+    el('p', { className: 'value' }, value), el('p', { className: 'note ' + (cls || '') }, note));
+}
+function table(head, rows) {
+  return el('div', { className: 'scroll' }, el('table', null,
+    el('tr', null, ...head.map(h => el('th', null, h))),
+    ...rows.map(r => el('tr', null, ...r.map(c => el('td', null, String(c)))))));
+}
+function columns(items) {
+  const max = Math.max(1, ...items.flatMap(i => [i.v, i.target || 0]));
+  return el('div', { className: 'cols' }, ...items.map(i => el('button', { className: 'col', 'aria-pressed': String(i.m === month), onclick: () => { month = i.m; $('month').value = month; render(); } },
+    el('span', null, i.text),
+    el('span', { className: 'plot' },
+      el('i', { className: 'bar', style: 'height:' + Math.max(0, i.v / max * 100) + '%' }),
+      i.target === undefined ? null : el('i', { className: 'target', style: 'bottom:' + i.target / max * 100 + '%' })),
+    el('span', null, monthName(i.m)))));
+}
+function barRows(items) {
+  const max = Math.max(1, ...items.map(i => i.v));
+  return el('div', { className: 'rows' }, ...items.map(i => el('button', { 'aria-pressed': String(i.on), onclick: i.pick },
+    el('span', null, i.label),
+    el('span', { className: 'track' }, el('i', { style: 'width:' + Math.max(0, i.v / max * 100) + '%' })),
+    el('span', null, i.text))));
+}
+
+function render() {
+  const segments = [...new Set(data.Sales.map(r => r.Segment))];
+  const sales = data.Sales.filter(r => !segment || r.Segment === segment);
+  const nowSales = sales.filter(r => r.Month === month);
+  const target = sum(nowSales, 'Target'), actual = sum(nowSales, 'Actual');
+  const cash = data.Cash.filter(r => r.Month === month);
+  const stockValue = sum(data.Stock, 'Value'), ages = ageing(data.Stock), old = ages[3];
+  const pct = target ? Math.round(actual / target * 100) : null;
+  const overdue = sum(cash, 'Overdue');
+  const last6 = months(data.Sales.concat(data.Cash)).filter(m => m <= month).slice(-6);
+  const shown = bucket < 0 ? data.Stock : ages[bucket].rows;
+
+  $('board').replaceChildren(
+    el('div', { className: 'grid kpis' },
+      kpi('Sales vs target' + (segment ? ' · ' + segment : ''), nowSales.length ? actual + ' / ' + target : 'No data',
+        pct === null ? '' : (pct >= 100 ? '▲ ' : '▼ ') + pct + '% of target', pct >= 100 ? 'good' : 'bad'),
+      kpi('Cash in bank', cash.length ? money(sum(cash, 'Cash')) : 'No data', cash.length ? 'Collected ' + money(sum(cash, 'Collections')) : ''),
+      kpi('Receivables', cash.length ? money(sum(cash, 'Receivables')) : 'No data', cash.length ? money(overdue) + ' overdue' : '', overdue > 0 ? 'bad' : ''),
+      kpi('Stock value (latest)', money(stockValue), money(old.value) + ' over 90 days', old.value > 0 ? 'bad' : '')),
+    el('div', { className: 'grid' },
+      el('section', { className: 'card wide' }, el('h2', null, 'Units sold by month (line = target)'),
+        columns(last6.map(m => { const r = sales.filter(x => x.Month === m); return { m, v: sum(r, 'Actual'), target: sum(r, 'Target'), text: String(sum(r, 'Actual')) }; }))),
+      el('section', { className: 'card' }, el('h2', null, 'By segment · tap to filter'),
+        barRows(segments.map(s => { const v = sum(data.Sales.filter(r => r.Month === month && r.Segment === s), 'Actual');
+          return { label: s, v, text: String(v), on: s === segment, pick: () => { segment = segment === s ? '' : s; render(); } }; }))),
+      el('section', { className: 'card' }, el('h2', null, 'Collections by month'),
+        columns(last6.map(m => { const v = sum(data.Cash.filter(x => x.Month === m), 'Collections'); return { m, v, text: money(v).replace('₹', '') }; }))),
+      el('section', { className: 'card wide' }, el('h2', null, 'Stock ageing · tap a band to see its items'),
+        barRows(ages.map((a, i) => ({ label: a.label, v: a.value, text: a.units + ' units · ' + money(a.value), on: i === bucket, pick: () => { bucket = bucket === i ? -1 : i; render(); } }))),
+        table(['Item', 'Units', 'Value', 'Days'], [...shown].sort((a, b) => b.Days - a.Days).map(r => [r.Item, r.Units, money(r.Value), r.Days])))));
+}
+
+function open_() { $('login').hidden = true; $('app').hidden = false; load(); }
+
+$('companies').append(...CONFIG.COMPANIES.map((c, i) => el('button', { 'aria-pressed': String(i === 0), onclick: () => {
+  company = i; [...$('companies').children].forEach((b, n) => b.setAttribute('aria-pressed', String(n === i))); load();
+} }, c.name)));
+$('month').onchange = e => { month = e.target.value; if (data) render(); };
+$('refresh').onclick = load;
+// Token lives in memory only, so reloading drops all data and the sign-in.
+$('signout').onclick = () => { if (token) google.accounts.oauth2.revoke(token, () => location.reload()); else location.reload(); };
+
+if (demo) {
+  $('signin').textContent = 'View sample dashboard';
+  $('loginNote').textContent = 'Google sign-in is not set up yet.';
+  $('signin').onclick = open_;
+} else {
+  $('signin').disabled = true;
+  document.head.append(el('script', { src: 'https://accounts.google.com/gsi/client',
+    onload: () => {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CONFIG.CLIENT_ID,
+        scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+        callback: r => { if (r.access_token) { token = r.access_token; open_(); } else $('loginNote').textContent = 'Sign-in was not completed.'; }
+      });
+      $('signin').disabled = false;
+      $('signin').onclick = () => tokenClient.requestAccessToken();
+    },
+    onerror: () => { $('loginNote').textContent = 'Could not reach Google. Check the connection and reload.'; }
+  }));
+}
+</script>
+</body>
+</html>
