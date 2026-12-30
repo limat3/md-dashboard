@@ -63,6 +63,28 @@ header button, header select { font-size:17px; padding:0 13px; }
 table { width:100%; border-collapse:collapse; font-size:15px; margin-top:8px; font-variant-numeric:tabular-nums; }
 th, td { text-align:right; padding:8px; border-bottom:1px solid var(--line); }
 th:first-child, td:first-child { text-align:left; }
+/* desktop: keep the dashboard readable on wide screens */
+#app { max-width:1280px; margin:0 auto; }
+/* phone */
+@media (max-width:599px) {
+  body { font-size:17px; padding-left:max(12px, env(safe-area-inset-left)); padding-right:max(12px, env(safe-area-inset-right)); }
+  header { border-radius:24px; gap:6px; }
+  header .space { display:none; }
+  #companies { display:flex; width:100%; }
+  #companies button { flex:1; }
+  header select, header > button { flex:1 1 40%; border-color:var(--line); }
+  .grid, .grid.kpis { grid-template-columns:1fr; gap:12px; margin-bottom:12px; }
+  .card { padding:16px; border-radius:22px; }
+  /* sales vs target comes first on a phone */
+  #board { display:flex; flex-direction:column; gap:12px; }
+  #board .grid { margin:0; }
+  #board .grid.hero { display:contents; }
+  .cols { gap:2px; }
+  .col { font-size:12px; white-space:nowrap; }
+  .rows button { grid-template-columns:1fr auto; row-gap:4px; padding:6px 0; }
+  .rows .track { grid-column:1 / -1; order:1; }
+  table { font-size:14px; } th, td { padding:8px 4px; }
+}
 </style>
 </head>
 <body>
